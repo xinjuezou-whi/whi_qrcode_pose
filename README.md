@@ -1,5 +1,7 @@
 # whi_qrcode_pose
-Detect the QR code and estimate its position and orientation, code ArUco is supported. Advertise service for retrieving the encoded info and the offsets to the camera frame
+Detect the QR code and estimate its position and orientation, code ArUco is supported. Advertise a topic for publishing the estimated pose that is relative to the camera, and a service for retrieving the encoded info and the offsets to the camera
+
+User can configure params: camera_frame_id and base_frame_id to get the estimated pose relative to the base frame. Meanwhile, configure the param qrcode_to_virtual to get the virtual target pose
 
 ![qr](https://github.com/user-attachments/assets/600674ca-9912-4b00-81bb-67fa050ab329)
 
@@ -65,6 +67,12 @@ Refer to the parameters to specify the image source
 ```
 whi_qrcode_pose:
   ros__parameters:
+    camera_frame_id: camera
+    base_frame_id: base_link
+    qrcode_to_virtual: # qrcode frame: right-hand, x towards left, y towrds up
+      translation: [0.0, 0.0, 0.0] # in meter
+      rotation: [0.0, 0.0, 0.0] # in radian
+    transform_timeout: 0.5 # seconds
     source: device # topic/device/path/stream
     topic:
       img_topic: /whi_pgnd_inspection/color_view #/camera/color/image_raw
@@ -74,7 +82,7 @@ whi_qrcode_pose:
       img_path: debug_images
     stream:
       url: rtsp://admin:jy100200300@192.168.254.7:554/streaming/channels/101
-    frequency: 20 # hz
+    frequency: 20 # Hz
     show_source_image: true
     show_detected_image: true
     activated_default: true
