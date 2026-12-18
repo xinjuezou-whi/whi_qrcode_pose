@@ -35,8 +35,8 @@ void signalHandler(int Signal)
 int main(int argc, char** argv)
 {
 	/// node version and copyright announcement
-	std::cout << "\nWHI QR code pose VERSION 02.10.3" << std::endl;
-	std::cout << "Copyright © 2024-2025 Wheel Hub Intelligent Co.,Ltd. All rights reserved\n" << std::endl;
+	std::cout << "\nWHI QR code pose VERSION 02.11.1" << std::endl;
+	std::cout << "Copyright © 2024-2027 Wheel Hub Intelligent Co.,Ltd. All rights reserved\n" << std::endl;
 
 	/// ros infrastructure
     rclcpp::init(argc, argv);

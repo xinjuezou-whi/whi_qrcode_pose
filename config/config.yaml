@@ -1,5 +1,11 @@
 whi_qrcode_pose:
   ros__parameters:
+    camera_frame_id: camera
+    base_frame_id: base_link
+    qrcode_to_virtual: # qrcode frame: right-hand, x towards left, y towrds up
+      translation: [0.0, 0.0, 0.0] # in meter
+      rotation: [0.0, 0.0, 0.0] # in radian
+    transform_timeout: 0.5 # seconds
     source: device # topic/device/path/stream
     topic:
       img_topic: whi_pgnd_inspection/color_view #camera/color/image_raw

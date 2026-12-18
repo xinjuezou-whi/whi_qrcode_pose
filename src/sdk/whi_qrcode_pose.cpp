@@ -45,6 +45,33 @@ namespace whi_qrcode_pose
     void QrcodePose::init()
     {
         // params
+        node_handle_->declare_parameter<std::string>("camera_frame_id", std::string("camera"));
+        camera_frame_id_ = node_handle_->get_parameter("camera_frame_id").as_string();
+        node_handle_->declare_parameter<std::string>("base_frame_id", std::string());
+        base_frame_id_ = node_handle_->get_parameter("base_frame_id").as_string();
+        node_handle_->declare_parameter<std::vector<double>>("qrcode_to_virtual.translation", std::vector<double>());
+        auto translation = node_handle_->get_parameter("qrcode_to_virtual.translation").as_double_array();
+        node_handle_->declare_parameter<std::vector<double>>("qrcode_to_virtual.rotation", std::vector<double>());
+        auto rotation = node_handle_->get_parameter("qrcode_to_virtual.rotation").as_double_array();
+        if ((!translation.empty() && !areAllZeros(translation)) || (!rotation.empty() && !areAllZeros(rotation)))
+        {
+            t_qrcode_virtual = std::make_shared<Eigen::Isometry3d>(Eigen::Isometry3d::Identity());
+            if (translation.size() < 3)
+            {
+                translation.resize(3, 0.0);
+            }
+            if (rotation.size() < 3)
+            {
+                rotation.resize(3, 0.0);
+            }
+            t_qrcode_virtual->translation() << translation[0], translation[1], translation[2];
+            Eigen::AngleAxisd roll(rotation[0], Eigen::Vector3d::UnitX());
+            Eigen::AngleAxisd pitch(rotation[1], Eigen::Vector3d::UnitY());
+            Eigen::AngleAxisd yaw(rotation[2], Eigen::Vector3d::UnitZ());
+            t_qrcode_virtual->linear() = (yaw * pitch * roll).toRotationMatrix();
+        }
+        node_handle_->declare_parameter<double>("transform_timeout", 0.5);
+        transform_timeout_ = node_handle_->get_parameter("transform_timeout").as_double();
         node_handle_->declare_parameter<bool>("show_source_image", show_source_image_);
         show_source_image_ = node_handle_->get_parameter("show_source_image").as_bool();
         node_handle_->declare_parameter<bool>("show_detected_image", show_detected_image_);
@@ -173,6 +200,12 @@ namespace whi_qrcode_pose
         service_activate_ = node_handle_->create_service<std_srvs::srv::SetBool>("qrcode_activate",
             std::bind(&QrcodePose::onServiceActivate, this, std::placeholders::_1, std::placeholders::_2));
 
+        if (!base_frame_id_.empty() && base_frame_id_ != camera_frame_id_)
+        {
+            tf2_buffer_ = std::make_shared<tf2_ros::Buffer>(node_handle_->get_clock());
+            tf2_listener_ = std::make_unique<tf2_ros::TransformListener>(*tf2_buffer_, node_handle_, true);
+        }
+
         streaming(camera);
 
         // spinner
@@ -202,7 +235,7 @@ namespace whi_qrcode_pose
 
         // TODO
 #ifdef DEBUG
-        std::cout << "elapsed " << elapsedTime.seconds() << std::endl;
+    std::cout << "elapsed " << elapsedTime.seconds() << std::endl;
 #endif
     }
 
@@ -266,11 +299,11 @@ namespace whi_qrcode_pose
                             if (detecter.detect(*img, corners))
                             {
 #ifdef DEBUG
-                                std::cout << "code corners " << corners << std::endl;
-                                cv::circle(*img, cv::Point2i(int(corners.at<float>(0, 0)), int(corners.at<float>(0, 1))), 5, cv::Scalar(0, 0, 255), 10);
-                                cv::circle(*img, cv::Point2i(int(corners.at<float>(0, 2)), int(corners.at<float>(0, 3))), 5, cv::Scalar(0, 255, 0), 10);
-                                cv::circle(*img, cv::Point2i(int(corners.at<float>(0, 4)), int(corners.at<float>(0, 5))), 5, cv::Scalar(255, 0, 0), 10);
-                                cv::circle(*img, cv::Point2i(int(corners.at<float>(0, 6)), int(corners.at<float>(0, 7))), 5, cv::Scalar(255, 255, 0), 10);
+    std::cout << "code corners " << corners << std::endl;
+    cv::circle(*img, cv::Point2i(int(corners.at<float>(0, 0)), int(corners.at<float>(0, 1))), 5, cv::Scalar(0, 0, 255), 10);
+    cv::circle(*img, cv::Point2i(int(corners.at<float>(0, 2)), int(corners.at<float>(0, 3))), 5, cv::Scalar(0, 255, 0), 10);
+    cv::circle(*img, cv::Point2i(int(corners.at<float>(0, 4)), int(corners.at<float>(0, 5))), 5, cv::Scalar(255, 0, 0), 10);
+    cv::circle(*img, cv::Point2i(int(corners.at<float>(0, 6)), int(corners.at<float>(0, 7))), 5, cv::Scalar(255, 255, 0), 10);
 #endif
                                 // set coordinate system
                                 // detected corner ordered as top-left, top-right, bottom-right, bottom-left
@@ -306,7 +339,10 @@ namespace whi_qrcode_pose
                                             if (rotations_.size() >= estimate_count_)
                                             {
                                                 estimate();
+                                                transformVirtual2CameraFrame();
+                                                transform2BaseFrame();
                                                 pub_->publish(estimated_pose_);
+
                                                 translations_.clear();
                                                 rotations_.clear();
                                                 cv_.notify_all();
@@ -386,16 +422,31 @@ namespace whi_qrcode_pose
                                             }
                                             translations_.push_back(matTrans);
 #ifdef DEBUG
-                                            std::cout << "rvecs 0:" << rvecs.at(i) << std::endl;
-                                            std::cout << "matRot:" << rotations_.back() << std::endl;
-                                            std::cout << "tvecs 0:" << tvecs.at(i) << std::endl;
-                                            std::cout << "matTrans:" << translations_.back() << std::endl;
+    std::cout << "rvecs 0:" << rvecs.at(i) << std::endl;
+    std::cout << "matRot:" << rotations_.back() << std::endl;
+    std::cout << "tvecs 0:" << tvecs.at(i) << std::endl;
+    std::cout << "matTrans:" << translations_.back() << std::endl;
 #endif
 
                                             if (rotations_.size() >= estimate_count_)
                                             {
                                                 estimate();
+#ifdef DEBUG
+    std::cout << "target relative to camera frame x: " << estimated_pose_.pose.position.x <<
+        ", y: " << estimated_pose_.pose.position.y << ", z: " << estimated_pose_.pose.position.z << std::endl;
+    geometry_msgs::msg::PoseStamped target_to_camera;
+    target_to_camera.header.frame_id = "camera";
+    target_to_camera.pose = estimated_pose_.pose;
+    geometry_msgs::msg::PoseStamped target_to_base;
+    tf2_buffer_->transform(
+        target_to_camera, target_to_base, "base_link", tf2::durationFromSec(0.5));
+    std::cout << "target relative to base frame x: " << target_to_base.pose.position.x <<
+        ", y: " << target_to_base.pose.position.y << ", z: " << target_to_base.pose.position.z << std::endl;
+#endif
+                                                transformVirtual2CameraFrame();
+                                                transform2BaseFrame();
                                                 pub_->publish(estimated_pose_);
+
                                                 translations_.clear();
                                                 rotations_.clear();
                                                 cv_.notify_all();
@@ -448,8 +499,8 @@ namespace whi_qrcode_pose
         average.z = eigenVectors.at<double>(0, 3);
 
 #ifdef DEBUG
-        std::cout << "eigen vector " << eigenVectors << std::endl;
-        std::cout << "average quaternion " << average << std::endl;
+    std::cout << "eigen vector " << eigenVectors << std::endl;
+    std::cout << "average quaternion " << average << std::endl;
 #endif
         return average;
     }
@@ -494,6 +545,52 @@ namespace whi_qrcode_pose
         }
         rotations_.clear();
         estimated_pose_.pose.orientation = averageQuaternions(quaternios);
+    }
+
+    void QrcodePose::transformVirtual2CameraFrame()
+    {
+        if (t_qrcode_virtual)
+        {
+            Eigen::Isometry3d t_camera_virtual = Eigen::Isometry3d::Identity();
+            t_camera_virtual.translation() << estimated_pose_.pose.position.x, estimated_pose_.pose.position.y, estimated_pose_.pose.position.z;
+            Eigen::Quaterniond q_camera_qrcode(estimated_pose_.pose.orientation.w,
+                estimated_pose_.pose.orientation.x, estimated_pose_.pose.orientation.y, estimated_pose_.pose.orientation.z);
+            t_camera_virtual.linear() = q_camera_qrcode.normalized().toRotationMatrix();
+
+            t_camera_virtual = t_camera_virtual * (*t_qrcode_virtual);
+
+            // convert to geometry_msgs::msg::PoseStamped
+            estimated_pose_.pose.position.x = t_camera_virtual.translation().x();
+            estimated_pose_.pose.position.y = t_camera_virtual.translation().y();
+            estimated_pose_.pose.position.z = t_camera_virtual.translation().z();
+            Eigen::Quaterniond q_camera_virtual(t_camera_virtual.rotation());
+            estimated_pose_.pose.orientation.x = q_camera_virtual.x();
+            estimated_pose_.pose.orientation.y = q_camera_virtual.y();
+            estimated_pose_.pose.orientation.z = q_camera_virtual.z();
+            estimated_pose_.pose.orientation.w = q_camera_virtual.w();
+        }
+    }
+
+    void QrcodePose::transform2BaseFrame()
+    {
+        if (!base_frame_id_.empty() && base_frame_id_ != camera_frame_id_)
+        {
+            estimated_pose_.header.frame_id = camera_frame_id_;
+            tf2_buffer_->transform(
+                estimated_pose_, estimated_pose_, base_frame_id_, tf2::durationFromSec(transform_timeout_));
+        }
+    }
+
+    bool QrcodePose::areAllZeros(const std::vector<double>& Vec)
+    {
+        for (const auto& it : Vec)
+        {
+            if (it > 1e-6 || it < -1e-6)
+            {
+                return false;
+            }
+        }
+        return true;
     }
 
     bool QrcodePose::onServiceQrcode(const std::shared_ptr<whi_interfaces::srv::WhiSrvQrcode::Request> Request,

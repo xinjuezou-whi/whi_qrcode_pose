@@ -22,13 +22,16 @@ Changelog:
 #include <rclcpp/rclcpp.hpp>
 #include <sensor_msgs/msg/image.hpp>
 #include <std_srvs/srv/set_bool.hpp>
+#include <tf2_ros/buffer.hpp>
+#include <tf2_ros/transform_listener.hpp>
+
+#include <opencv2/objdetect/aruco_detector.hpp>
+#include <Eigen/Geometry>
 
 #include <memory>
 #include <thread>
 #include <mutex>
 #include <condition_variable>
-
-#include <opencv2/objdetect/aruco_detector.hpp>
 
 namespace whi_qrcode_pose
 {
@@ -47,6 +50,9 @@ namespace whi_qrcode_pose
         void update();
         void streaming(std::shared_ptr<WhiCamera> Camera);
         void estimate();
+        void transformVirtual2CameraFrame();
+        void transform2BaseFrame();
+        bool areAllZeros(const std::vector<double>& Vec);
         bool onServiceQrcode(const std::shared_ptr<whi_interfaces::srv::WhiSrvQrcode::Request> Request,
 	        std::shared_ptr<whi_interfaces::srv::WhiSrvQrcode::Response> Response);
         bool onServiceActivate(const std::shared_ptr<std_srvs::srv::SetBool::Request> Request,
@@ -77,5 +83,11 @@ namespace whi_qrcode_pose
         double marker_side_length_aruco_{ 0.165 }; // in meter
         int dictionary_{ cv::aruco::DICT_4X4_50 };
         int min_marker_perimeter_{ 50 }; // in pixel
+        std::string camera_frame_id_{ "camera" };
+        std::string base_frame_id_{ std::string() };
+        std::shared_ptr<Eigen::Isometry3d> t_qrcode_virtual{ nullptr };
+        double transform_timeout_{ 0.5 };
+		std::shared_ptr<tf2_ros::Buffer> tf2_buffer_;
+		std::unique_ptr<tf2_ros::TransformListener> tf2_listener_;
 	};
 } // namespace whi_qrcode_pose
