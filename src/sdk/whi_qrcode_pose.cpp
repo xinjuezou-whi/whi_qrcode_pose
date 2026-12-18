@@ -341,6 +341,7 @@ namespace whi_qrcode_pose
                                                 estimate();
                                                 transformVirtual2CameraFrame();
                                                 transform2BaseFrame();
+                                                estimated_pose_.header.stamp = node_handle_->get_clock()->now();
                                                 pub_->publish(estimated_pose_);
 
                                                 translations_.clear();
@@ -445,6 +446,7 @@ namespace whi_qrcode_pose
 #endif
                                                 transformVirtual2CameraFrame();
                                                 transform2BaseFrame();
+                                                estimated_pose_.header.stamp = node_handle_->get_clock()->now();
                                                 pub_->publish(estimated_pose_);
 
                                                 translations_.clear();
