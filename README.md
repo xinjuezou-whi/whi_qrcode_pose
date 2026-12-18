@@ -21,6 +21,13 @@ intrinsic_distortion: [0.0, 0.0, 0.0, 0.0]
 ```
 
 ## Dependency
+
+```
+# For ubuntu 22.04
+sudo apt update
+sudo apt install libcanberra-gtk-module libcanberra-gtk3-module
+```
+
 ### gcc9
 ```
 sudo apt install gcc-9 g++-9
