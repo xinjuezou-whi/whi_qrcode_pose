@@ -15,7 +15,7 @@ whi_qrcode_pose:
       img_path: debug_images
     stream:
       url: rtsp://admin:jy100200300@192.168.254.7:554/streaming/channels/101
-    frequency: 20.0 # hz
+    frequency: 20.0 # Hz
     show_source_image: false
     show_detected_image: false
     activated_default: true
