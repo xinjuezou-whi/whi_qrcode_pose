@@ -2,7 +2,7 @@ whi_qrcode_pose:
   ros__parameters:
     camera_frame_id: camera
     base_frame_id: base_link
-    qrcode_to_virtual: # qrcode frame: right-hand, x towards left, y towrds up
+    qrcode_to_virtual: # qrcode frame: right-hand, x towards right, y towrds up
       translation: [0.0, 0.0, 0.0] # in meter
       rotation: [0.0, 0.0, 0.0] # in radian
     transform_timeout: 0.5 # seconds
@@ -32,3 +32,4 @@ whi_qrcode_pose:
       dictionary: DICT_4X4_50
       marker_side_length: 0.165 # in meter
       min_marker_perimeter: 100 # in pixel
+
