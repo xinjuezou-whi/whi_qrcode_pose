@@ -65,9 +65,9 @@ namespace whi_qrcode_pose
                 rotation.resize(3, 0.0);
             }
             t_qrcode_virtual->translation() << translation[0], translation[1], translation[2];
-            Eigen::AngleAxisd roll(rotation[0], Eigen::Vector3d::UnitX());
-            Eigen::AngleAxisd pitch(rotation[1], Eigen::Vector3d::UnitY());
-            Eigen::AngleAxisd yaw(rotation[2], Eigen::Vector3d::UnitZ());
+            Eigen::AngleAxisd roll(angles::from_degrees(rotation[0]), Eigen::Vector3d::UnitX());
+            Eigen::AngleAxisd pitch(angles::from_degrees(rotation[1]), Eigen::Vector3d::UnitY());
+            Eigen::AngleAxisd yaw(angles::from_degrees(rotation[2]), Eigen::Vector3d::UnitZ());
             t_qrcode_virtual->linear() = (yaw * pitch * roll).toRotationMatrix();
         }
         node_handle_->declare_parameter<double>("transform_timeout", 0.5);
@@ -433,16 +433,20 @@ namespace whi_qrcode_pose
                                             {
                                                 estimate();
 #ifdef DEBUG
-    std::cout << "target relative to camera frame x: " << estimated_pose_.pose.position.x <<
-        ", y: " << estimated_pose_.pose.position.y << ", z: " << estimated_pose_.pose.position.z << std::endl;
+    std::cout << "target relative to camera frame translation x: " << estimated_pose_.pose.position.x <<
+        ", y: " << estimated_pose_.pose.position.y << ", z: " << estimated_pose_.pose.position.z << 
+        "; orientation x: " << estimated_pose_.pose.orientation.x << ", y: " << estimated_pose_.pose.orientation.y <<
+        ", z: " << estimated_pose_.pose.orientation.z << ", w: " << estimated_pose_.pose.orientation.w << std::endl;
     geometry_msgs::msg::PoseStamped target_to_camera;
     target_to_camera.header.frame_id = "camera";
     target_to_camera.pose = estimated_pose_.pose;
     geometry_msgs::msg::PoseStamped target_to_base;
     tf2_buffer_->transform(
         target_to_camera, target_to_base, "base_link", tf2::durationFromSec(0.5));
-    std::cout << "target relative to base frame x: " << target_to_base.pose.position.x <<
-        ", y: " << target_to_base.pose.position.y << ", z: " << target_to_base.pose.position.z << std::endl;
+    std::cout << "target relative to base frame translation x: " << target_to_base.pose.position.x <<
+        ", y: " << target_to_base.pose.position.y << ", z: " << target_to_base.pose.position.z <<
+        "; orientaion x: " << target_to_base.pose.orientation.x << ", y: " << target_to_base.pose.orientation.y <<
+        ", z: " << target_to_base.pose.orientation.z << ", w: " << target_to_base.pose.orientation.w << std::endl;
 #endif
                                                 transformVirtual2CameraFrame();
                                                 transform2BaseFrame();
@@ -575,7 +579,7 @@ namespace whi_qrcode_pose
 
     void QrcodePose::transform2BaseFrame()
     {
-        if (!base_frame_id_.empty() && base_frame_id_ != camera_frame_id_)
+        if (tf2_buffer_)
         {
             estimated_pose_.header.frame_id = camera_frame_id_;
             tf2_buffer_->transform(
