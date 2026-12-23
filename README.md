@@ -1,5 +1,5 @@
 # whi_qrcode_pose
-Detect the QR code and estimate its position and orientation, code ArUco is supported. Advertise a topic for publishing the estimated pose that is relative to the camera, and a service for retrieving the encoded info and the offsets to the camera
+Detect the QR code and estimate its position and orientation; ArUco code is supported. Advertise a topic for publishing the estimated pose that is relative to the camera, and a service for retrieving the encoded info and the offsets to the camera
 
 User can configure params: camera_frame_id and base_frame_id to get the estimated pose relative to the base frame. Meanwhile, configure the param qrcode_to_virtual to get the virtual target pose
 
@@ -12,7 +12,7 @@ This package can be applied in visual guidance and pose alignment:
 ![align](https://github.com/xinjuezou-whi/whi_qrcode_pose/assets/72239958/f216d89c-f583-4cc9-b3e9-d8c0862a666f)
 
 ## Camera intrinsics
-The accuracy of the QR code pose is mainly affected by the camera's intrinsics. Follow the [OpenCV's calibration guidance](https://docs.opencv.org/4.x/dc/dbb/tutorial_py_calibration.html) to refer to the fundamental logic, or there are lots of [great tools](https://github.com/natowi/CameraCalibTools?tab=readme-ov-file) that can do the job
+The accuracy of the QR code pose is mainly affected by the camera's intrinsics. Follow [OpenCV's calibration guidance](https://docs.opencv.org/4.x/dc/dbb/tutorial_py_calibration.html) to refer to the fundamental logic, or there are lots of [great tools](https://github.com/natowi/CameraCalibTools?tab=readme-ov-file) that can do the job
 
 Once you get your camera's intrinsics, edit the "config.yaml" to record them:
 ```
@@ -23,7 +23,7 @@ intrinsic_distortion: [0.0, 0.0, 0.0, 0.0]
 ## Dependency
 
 ```
-# For ubuntu 22.04
+# For Ubuntu 22.04
 sudo apt update
 sudo apt install libcanberra-gtk-module libcanberra-gtk3-module
 ```
@@ -49,7 +49,7 @@ git clone -b ros2 https://github.com/xinjuezou-whi/whi_interfaces.git
 ## Advertised service
 **qrcode_pose**(whi_interfaces::srv::WhiSrvQrcode)
 
-The argument: count in the request specifies the maximum number of estimated poses for average. The response from the server is filled with the offset(geometry_msgs/PoseStamped) to the camera frame and the encoded contents of the QR code
+The argument count in the request specifies the maximum number of estimated poses for averaging. The response from the server is filled with the offset(geometry_msgs/PoseStamped) to the camera frame and the encoded contents of the QR code
 
 An example of the average of 5:
 ```
@@ -65,6 +65,15 @@ An example of enabling the detection:
 ros2 service call /qrcode_activate std_srvs/srv/SetBool "{data: true}"
 ```
 
+**qrcode_virtual_transform**(whi_interfaces::srv::WhiSetArray)
+
+To set the transform from qrcode to virtual pose, a 6-dimensional array; the first three items are translation, and the last three are rotation in Euler with radian unit
+
+An example of setting the transform from qrcode to the virtual pose:
+```
+ros2 service call /qrcode_virtual_transform whi_interfaces/srv/WhiSrvSetArray "{data: [0.1, 0.0, 0.0, 1.5708.0, 0.0, 0.0]}"
+```
+
 ## Image source
 Currently, three image sources are supported: USB CAM stream, the message of sensor_msgs::Image, and images stored in a local folder
 
@@ -77,8 +86,8 @@ whi_qrcode_pose:
     camera_frame_id: camera
     base_frame_id: base_link
     qrcode_to_virtual: # qrcode frame: right-hand, x towards left, y towrds up
-      translation: [0.0, 0.0, 0.0] # in meter
-      rotation: [0.0, 0.0, 0.0] # in radian
+      translation: [0.0, 0.0, 0.0] # in meters
+      rotation: [0.0, 0.0, 0.0] # in radians
     transform_timeout: 0.5 # seconds
     source: device # topic/device/path/stream
     topic:
@@ -117,7 +126,7 @@ source /<your_workspace>/install/setup.bash
 ```
 
 ## Demo with locally stored images
-For a quick demo, change the parameter "source" to "path", edit the "image_path" with your workspace like "/home/<your_workspace>/src/whi_qrcode_pose/debug_images/". And make sure parameters "show_source_image" and "show_detected_image" are both enabled, then run the following command:
+For a quick demo, change the parameter "source" to "path", edit the "image_path" with your workspace, like "/home/<your_workspace>/src/whi_qrcode_pose/debug_images/". And make sure the parameters "show_source_image" and "show_detected_image" are both enabled; then run the following command:
 ```
 ros2 launch whi_qrcode_pose launch.py
 ```
