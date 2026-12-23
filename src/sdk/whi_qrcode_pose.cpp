@@ -558,12 +558,15 @@ namespace whi_qrcode_pose
         if (t_qrcode_virtual)
         {
             Eigen::Isometry3d t_camera_virtual = Eigen::Isometry3d::Identity();
-            t_camera_virtual.translation() << estimated_pose_.pose.position.x, estimated_pose_.pose.position.y, estimated_pose_.pose.position.z;
-            Eigen::Quaterniond q_camera_qrcode(estimated_pose_.pose.orientation.w,
-                estimated_pose_.pose.orientation.x, estimated_pose_.pose.orientation.y, estimated_pose_.pose.orientation.z);
-            t_camera_virtual.linear() = q_camera_qrcode.normalized().toRotationMatrix();
+            {
+                std::lock_guard lk(mtx_);
+                t_camera_virtual.translation() << estimated_pose_.pose.position.x, estimated_pose_.pose.position.y, estimated_pose_.pose.position.z;
+                Eigen::Quaterniond q_camera_qrcode(estimated_pose_.pose.orientation.w,
+                    estimated_pose_.pose.orientation.x, estimated_pose_.pose.orientation.y, estimated_pose_.pose.orientation.z);
+                t_camera_virtual.linear() = q_camera_qrcode.normalized().toRotationMatrix();
 
-            t_camera_virtual = t_camera_virtual * (*t_qrcode_virtual);
+                t_camera_virtual = t_camera_virtual * (*t_qrcode_virtual);
+            }
 
             // convert to geometry_msgs::msg::PoseStamped
             estimated_pose_.pose.position.x = t_camera_virtual.translation().x();
@@ -651,6 +654,35 @@ namespace whi_qrcode_pose
     {
         activated_ = Request->data;
         Response->success = true;
+
+        return Response->success;
+    }
+
+    bool QrcodePose::onServiceTransform(const std::shared_ptr<whi_interfaces::srv::WhiSrvSetArray::Request> Request,
+        std::shared_ptr<whi_interfaces::srv::WhiSrvSetArray::Response> Response)
+    {
+        if (Request->data.empty())
+        {
+            Response->success = false;
+        }
+        else
+        {
+            std::unique_lock lk(mtx_);
+            t_qrcode_virtual = std::make_shared<Eigen::Isometry3d>(Eigen::Isometry3d::Identity());
+            std::vector<float> transform = Request->data;
+            if (transform.size() < 6)
+            {
+                transform.resize(6, 0.0);
+            }
+
+            t_qrcode_virtual->translation() << transform[0], transform[1], transform[2];
+            Eigen::AngleAxisd roll(transform[3], Eigen::Vector3d::UnitX());
+            Eigen::AngleAxisd pitch(transform[4], Eigen::Vector3d::UnitY());
+            Eigen::AngleAxisd yaw(transform[5], Eigen::Vector3d::UnitZ());
+            t_qrcode_virtual->linear() = (yaw * pitch * roll).toRotationMatrix();
+
+            Response->success = true;
+        }
 
         return Response->success;
     }

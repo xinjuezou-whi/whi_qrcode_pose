@@ -17,7 +17,8 @@ Changelog:
 ******************************************************************/
 #pragma once
 #include "whi_base_camera.h"
-#include "whi_interfaces/srv/whi_srv_qrcode.hpp"
+#include <whi_interfaces/srv/whi_srv_qrcode.hpp>
+#include <whi_interfaces/srv/whi_srv_set_array.hpp>
 
 #include <rclcpp/rclcpp.hpp>
 #include <sensor_msgs/msg/image.hpp>
@@ -57,6 +58,8 @@ namespace whi_qrcode_pose
 	        std::shared_ptr<whi_interfaces::srv::WhiSrvQrcode::Response> Response);
         bool onServiceActivate(const std::shared_ptr<std_srvs::srv::SetBool::Request> Request,
 	        std::shared_ptr<std_srvs::srv::SetBool::Response> Response);
+        bool onServiceTransform(const std::shared_ptr<whi_interfaces::srv::WhiSrvSetArray::Request> Request,
+	        std::shared_ptr<whi_interfaces::srv::WhiSrvSetArray::Response> Response);
 
     protected:
         std::shared_ptr<rclcpp::Node> node_handle_{ nullptr };
