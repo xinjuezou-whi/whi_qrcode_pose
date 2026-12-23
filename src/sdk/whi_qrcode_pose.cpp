@@ -199,6 +199,8 @@ namespace whi_qrcode_pose
             std::bind(&QrcodePose::onServiceQrcode, this, std::placeholders::_1, std::placeholders::_2));
         service_activate_ = node_handle_->create_service<std_srvs::srv::SetBool>("qrcode_activate",
             std::bind(&QrcodePose::onServiceActivate, this, std::placeholders::_1, std::placeholders::_2));
+        service_transform_ = node_handle_->create_service<whi_interfaces::srv::WhiSrvSetArray>("qrcode_virtual_transform",
+            std::bind(&QrcodePose::onServiceTransform, this, std::placeholders::_1, std::placeholders::_2));
 
         if (!base_frame_id_.empty() && base_frame_id_ != camera_frame_id_)
         {

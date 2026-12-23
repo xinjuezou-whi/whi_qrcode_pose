@@ -71,6 +71,7 @@ namespace whi_qrcode_pose
         rclcpp::Publisher<geometry_msgs::msg::PoseStamped>::SharedPtr pub_{ nullptr };
         rclcpp::Service<whi_interfaces::srv::WhiSrvQrcode>::SharedPtr service_{ nullptr };
         rclcpp::Service<std_srvs::srv::SetBool>::SharedPtr service_activate_{ nullptr };
+        rclcpp::Service<whi_interfaces::srv::WhiSrvSetArray>::SharedPtr service_transform_{ nullptr };
         double intrinsic_unit_unit_scale_{ 0.1 };
         std::vector<cv::Mat> rotations_;
         std::vector<cv::Mat> translations_;
