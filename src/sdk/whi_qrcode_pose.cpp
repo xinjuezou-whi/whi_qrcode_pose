@@ -292,7 +292,7 @@ namespace whi_qrcode_pose
                             RCLCPP_WARN_STREAM(node_handle_->get_logger(), "\033[1;33m" <<
                                 "distortion element number " << distortion.size() << " doesn't meet 4, 5, 8, 12, or 14" << "\033[0m");
                         }
-                        cv::Mat distortionCoeffs(distortion.size(), 1, CV_32F, distortion.data());
+                        cv::Mat distortionCoeffs(distortion, true);
 
                         if (code_type_ == codeType[TYPE_QR])
                         {
@@ -587,8 +587,16 @@ namespace whi_qrcode_pose
         if (tf2_buffer_)
         {
             estimated_pose_.header.frame_id = camera_frame_id_;
-            tf2_buffer_->transform(
-                estimated_pose_, estimated_pose_, base_frame_id_, tf2::durationFromSec(transform_timeout_));
+            try
+            {
+                tf2_buffer_->transform(
+                    estimated_pose_, estimated_pose_, base_frame_id_, tf2::durationFromSec(transform_timeout_));
+            }
+			catch (const tf2::TransformException &ex)
+			{
+                RCLCPP_WARN_STREAM(node_handle_->get_logger(), "\033[1;33m" <<
+                    "Failed to transform target pose: " << ex.what() << "\033[0m");
+			}
         }
     }
 
