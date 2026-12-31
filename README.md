@@ -104,7 +104,7 @@ whi_qrcode_pose:
     activated_default: true
     intrinsic_unit: millimeter # meter
     intrinsic_projection: [592.23959, 592.54237, 320.05740, 263.84056] # focal length x, y, and optical center x, y
-    intrinsic_distortion: [0.0, 0.0, 0.0, 0.0]
+    intrinsic_distortion: [0.1585759767469102, -0.2883614625932639, 0.0009881869634017638, 0.001072156764134769, 0.1978545667183142, 0.0, 0.0, 0.0]
     count_to_publish: 5
     type: aruco # qr or aruco
     qr:
