@@ -10,7 +10,7 @@ whi_qrcode_pose:
     topic:
       img_topic: whi_pgnd_inspection/color_view #camera/color/image_raw
     device:
-      cam_device: /dev/cam_front
+      cam_device: /dev/video0
     path:
       img_path: debug_images
     stream:
