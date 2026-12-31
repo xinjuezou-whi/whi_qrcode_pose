@@ -260,6 +260,57 @@ namespace whi_qrcode_pose
         {
             [this, Camera]() -> void
             {
+                auto projection = Camera->getIntrinsicProjection();
+                float camVec[9] = { projection[0], 0.0 , projection[2],
+                    0.0, projection[1], projection[3],
+                    0.0, 0.0, 1.0 };
+                cv::Mat cameraMatrix(3, 3, CV_32F, camVec);
+                auto distortion = Camera->getIntrinsicDistortion();
+                if (distortion.size() != 4 &&
+                    distortion.size() != 5 &&
+                    distortion.size() != 8 &&
+                    distortion.size() != 12 &&
+                    distortion.size() != 14)
+                {
+                    RCLCPP_WARN_STREAM(node_handle_->get_logger(), "\033[1;33m" <<
+                        "distortion element number " << distortion.size() << " doesn't meet 4, 5, 8, 12, or 14" << "\033[0m");
+                }
+                cv::Mat distortionCoeffs(distortion, true);
+
+                // set coordinate system
+                // detected corner ordered as top-left, top-right, bottom-right, bottom-left
+                // *---------*
+                //  ---------
+                //      y                            
+                //      |_x 
+                //  --------- 
+                // *---------*
+                // if the frame is specified at the center of code like above figure, then the points have following coords:
+                cv::Mat objPoints(4, 1, CV_32FC3);
+                if (code_type_ == codeType[TYPE_QR])
+                {
+                    objPoints.ptr<cv::Vec3f>(0)[0] = cv::Vec3f(-marker_side_length_qr_/2.f, marker_side_length_qr_/2.f, 0);
+                    objPoints.ptr<cv::Vec3f>(0)[1] = cv::Vec3f(marker_side_length_qr_/2.f, marker_side_length_qr_/2.f, 0);
+                    objPoints.ptr<cv::Vec3f>(0)[2] = cv::Vec3f(marker_side_length_qr_/2.f, -marker_side_length_qr_/2.f, 0);
+                    objPoints.ptr<cv::Vec3f>(0)[3] = cv::Vec3f(-marker_side_length_qr_/2.f, -marker_side_length_qr_/2.f, 0);
+                }
+                else if (code_type_ == codeType[TYPE_ARUCO])
+                {
+                    objPoints.ptr<cv::Vec3f>(0)[0] = cv::Vec3f(-marker_side_length_aruco_/2.f, marker_side_length_aruco_/2.f, 0);
+                    objPoints.ptr<cv::Vec3f>(0)[1] = cv::Vec3f(marker_side_length_aruco_/2.f, marker_side_length_aruco_/2.f, 0);
+                    objPoints.ptr<cv::Vec3f>(0)[2] = cv::Vec3f(marker_side_length_aruco_/2.f, -marker_side_length_aruco_/2.f, 0);
+                    objPoints.ptr<cv::Vec3f>(0)[3] = cv::Vec3f(-marker_side_length_aruco_/2.f, -marker_side_length_aruco_/2.f, 0);
+                }
+                else
+                {
+                    objPoints.ptr<cv::Vec3f>(0)[0] = cv::Vec3f(-1.0, 1.0, 0);
+                    objPoints.ptr<cv::Vec3f>(0)[1] = cv::Vec3f(1.0, 1.0, 0);
+                    objPoints.ptr<cv::Vec3f>(0)[2] = cv::Vec3f(1.0, -1.0, 0);
+                    objPoints.ptr<cv::Vec3f>(0)[3] = cv::Vec3f(-1.0, -1.0, 0);
+                    RCLCPP_WARN_STREAM(node_handle_->get_logger(), "\033[1;33m" <<
+                        "unknown QR code type" << "\033[0m");
+                }
+
                 while (!terminated_.load())
                 {
                     auto img = Camera->capture();
@@ -277,23 +328,6 @@ namespace whi_qrcode_pose
 
                     if (activated_)
                     {
-                        auto projection = Camera->getIntrinsicProjection();
-                        float camVec[9] = { projection[0], 0.0 , projection[2],
-                            0.0, projection[1], projection[3],
-                            0.0, 0.0, 1.0 };
-                        cv::Mat cameraMatrix(3, 3, CV_32F, camVec);
-                        auto distortion = Camera->getIntrinsicDistortion();
-                        if (distortion.size() != 4 &&
-                            distortion.size() != 5 &&
-                            distortion.size() != 8 &&
-                            distortion.size() != 12 &&
-                            distortion.size() != 14)
-                        {
-                            RCLCPP_WARN_STREAM(node_handle_->get_logger(), "\033[1;33m" <<
-                                "distortion element number " << distortion.size() << " doesn't meet 4, 5, 8, 12, or 14" << "\033[0m");
-                        }
-                        cv::Mat distortionCoeffs(distortion, true);
-
                         if (code_type_ == codeType[TYPE_QR])
                         {
                             cv::QRCodeDetector detecter;
@@ -307,21 +341,6 @@ namespace whi_qrcode_pose
     cv::circle(*img, cv::Point2i(int(corners.at<float>(0, 4)), int(corners.at<float>(0, 5))), 5, cv::Scalar(255, 0, 0), 10);
     cv::circle(*img, cv::Point2i(int(corners.at<float>(0, 6)), int(corners.at<float>(0, 7))), 5, cv::Scalar(255, 255, 0), 10);
 #endif
-                                // set coordinate system
-                                // detected corner ordered as top-left, top-right, bottom-right, bottom-left
-                                // *---------*
-                                //  ---------
-                                //      y                            
-                                //      |_x 
-                                //  --------- 
-                                // *---------*
-                                // if the frame is specified at the center of code like above figure, then the points have following coords:
-                                double length = 0.061;
-                                cv::Mat objPoints(4, 1, CV_32FC3);
-                                objPoints.ptr<cv::Vec3f>(0)[0] = cv::Vec3f(-marker_side_length_qr_/2.f, marker_side_length_qr_/2.f, 0);
-                                objPoints.ptr<cv::Vec3f>(0)[1] = cv::Vec3f(marker_side_length_qr_/2.f, marker_side_length_qr_/2.f, 0);
-                                objPoints.ptr<cv::Vec3f>(0)[2] = cv::Vec3f(marker_side_length_qr_/2.f, -marker_side_length_qr_/2.f, 0);
-                                objPoints.ptr<cv::Vec3f>(0)[3] = cv::Vec3f(-marker_side_length_qr_/2.f, -marker_side_length_qr_/2.f, 0);
 
                                 cv::Mat rvec, tvec;
                                 try
@@ -354,7 +373,7 @@ namespace whi_qrcode_pose
                                         if (show_detected_image_)
                                         {
                                             cv::drawFrameAxes(*img, cameraMatrix, distortionCoeffs, rvec, tvec,
-                                                length, 8);
+                                                0.06, 8);
 
                                             cv::imshow("with coordinate", *img);
                                             images_from_path::ImagePathDevice* dev =
@@ -382,21 +401,6 @@ namespace whi_qrcode_pose
 
                             if (!markerIds.empty())
                             {
-                                // set coordinate system
-                                // detected corner ordered as top-left, top-right, bottom-right, bottom-left
-                                // *---------*
-                                //  ---------
-                                //      y                            
-                                //      |_x 
-                                //  --------- 
-                                // *---------*
-                                // if the frame is specified at the center of code like above figure, then the points have following coords:
-                                cv::Mat objPoints(4, 1, CV_32FC3);
-                                objPoints.ptr<cv::Vec3f>(0)[0] = cv::Vec3f(-marker_side_length_aruco_/2.f, marker_side_length_aruco_/2.f, 0);
-                                objPoints.ptr<cv::Vec3f>(0)[1] = cv::Vec3f(marker_side_length_aruco_/2.f, marker_side_length_aruco_/2.f, 0);
-                                objPoints.ptr<cv::Vec3f>(0)[2] = cv::Vec3f(marker_side_length_aruco_/2.f, -marker_side_length_aruco_/2.f, 0);
-                                objPoints.ptr<cv::Vec3f>(0)[3] = cv::Vec3f(-marker_side_length_aruco_/2.f, -marker_side_length_aruco_/2.f, 0);
-
                                 size_t markers = markerIds.size();
                                 std::vector<cv::Vec3d> rvecs(markers), tvecs(markers);
                                 // calculate pose for each marker
