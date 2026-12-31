@@ -17,7 +17,7 @@ The accuracy of the QR code pose is mainly affected by the camera's intrinsics. 
 Once you get your camera's intrinsics, edit the "config.yaml" to record them:
 ```
 intrinsic_projection: [385.75, 385.75, 323.12, 236.74] # focal length x, y, and optical center x, y
-intrinsic_distortion: [0.0, 0.0, 0.0, 0.0]
+intrinsic_distortion: [0.1585759767469102, -0.2883614625932639, 0.0009881869634017638, 0.001072156764134769, 0.1978545667183142, 0.0, 0.0, 0.0]
 ```
 
 ## Dependency
